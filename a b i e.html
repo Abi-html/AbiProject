@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>I LOVE U ➜ Heart Full</title>
+<style>
+  body {
+    margin:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    background:#0f0f14;
+    overflow:hidden;
+  }
+  canvas { background:#0f0f14; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+let textStates = ["I LOVE U","LOVE U","OVE U","VE U","E U","U",""]; 
+let stateIndex = 0;
+let heartPoints = [];
+
+const W = canvas.width, H = canvas.height;
+
+// Ambil titik dari teks
+function getTextPoints(text, fontSize){
+  ctx.clearRect(0,0,W,H);
+  ctx.font = `${fontSize}px bold sans-serif`;
+  ctx.fillStyle = "#fff";
+  ctx.textAlign="center";
+  ctx.fillText(text, W/2, H/2);
+  let img = ctx.getImageData(0,0,W,H).data;
+  let points=[];
+  for(let y=0; y<H; y+=6){
+    for(let x=0; x<W; x+=6){
+      let a = img[(y*W+x)*4+3];
+      if(a>128){
+        points.push({x,y});
+      }
+    }
+  }
+  return points;
+}
+
+// Ambil titik dari hati penuh
+function getHeartPoints(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#fff";
+  ctx.beginPath();
+  ctx.moveTo(W/2, H/2);
+  for(let t=0; t<2*Math.PI; t+=0.01){
+    let x = 16*Math.pow(Math.sin(t),3);
+    let y = 13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    let scale=20;
+    ctx.lineTo(W/2 + x*scale, H/2 - y*scale);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  let img = ctx.getImageData(0,0,W,H).data;
+  let points=[];
+  for(let y=0; y<H; y+=6){
+    for(let x=0; x<W; x+=6){
+      let a = img[(y*W+x)*4+3];
+      if(a>128){
+        points.push({x,y});
+      }
+    }
+  }
+  return points;
+}
+
+// Buat partikel
+function createParticles(text){
+  let textPoints = getTextPoints(text, 160);
+  heartPoints = getHeartPoints();
+  let total = Math.max(textPoints.length, heartPoints.length);
+  particles=[];
+  for(let i=0;i<total;i++){
+    let tp = textPoints[i % textPoints.length] || {x:W/2,y:H/2};
+    let hp = heartPoints[i % heartPoints.length];
+    particles.push({
+      x: tp.x, y: tp.y,
+      tx: tp.x, ty: tp.y,
+      hx: hp.x, hy: hp.y,
+      state: "text"
+    });
+  }
+}
+
+// Animasi
+function animate(){
+  ctx.clearRect(0,0,W,H);
+  for(let p of particles){
+    let targetX = (p.state==="text"?p.tx:p.hx);
+    let targetY = (p.state==="text"?p.ty:p.hy);
+    p.x += (targetX - p.x)*0.08;
+    p.y += (targetY - p.y)*0.08;
+    ctx.fillStyle="#ff3366";
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,2,0,Math.PI*2);
+    ctx.fill();
+  }
+  requestAnimationFrame(animate);
+}
+
+// Mulai
+createParticles(textStates[stateIndex]);
+animate();
+
+// Huruf hilang satu persatu → lalu jadi hati
+let interval = setInterval(()=>{
+  stateIndex++;
+  if(stateIndex < textStates.length){
+    let newText = textStates[stateIndex];
+    let textPoints = getTextPoints(newText,160);
+    for(let i=0;i<particles.length;i++){
+      let tp = textPoints[i % textPoints.length] || {x:W/2,y:H/2};
+      particles[i].tx = tp.x;
+      particles[i].ty = tp.y;
+    }
+  } else {
+    clearInterval(interval);
+    setTimeout(()=>{
+      for(let p of particles){ p.state="heart"; }
+    },600);
+  }
+},800);
+</script>
+</body>
+</html>
